@@ -1,0 +1,22 @@
+# Base de datos local para desarrollo. Uso: npm run db:up
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: plataforma3d-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-plataforma}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-plataforma_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-plataforma3d}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-plataforma}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db_data:

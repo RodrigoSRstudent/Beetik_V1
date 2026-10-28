@@ -1,0 +1,24 @@
+{
+  "name": "plataforma-3d",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma de personalización y fabricación de piezas impresas en 3D",
+  "workspaces": ["apps/*"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w apps/api",
+    "db:seed": "npm run db:seed -w apps/api",
+    "db:studio": "npm run db:studio -w apps/api",
+    "setup": "npm install && npm run db:up && npm run db:migrate && npm run db:seed",
+    "test": "npm run test -w apps/api",
+    "build": "npm run build -w apps/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

@@ -1,0 +1,351 @@
+// Esquema de base de datos (PostgreSQL). Cubre las tareas B1.5 a B1.13 del backlog.
+// Cambios al esquema: editar este archivo y ejecutar `npm run db:migrate` (crea una migración en prisma/migrations).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────── Usuarios (B1.5, B5.1) ─────────────
+
+enum Role {
+  CLIENT
+  DESIGNER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(CLIENT)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  requests            Request[]            @relation("RequestClient")
+  assignedRequests    Request[]            @relation("RequestDesigner")
+  messages            Message[]
+  statusChanges       RequestStatusHistory[]
+  designProposals     DesignProposal[]
+}
+
+// ───────────── Catálogo (B1.6 a B1.8, B1.12) ─────────────
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  categoryId  String
+  name        String
+  slug        String   @unique
+  description String
+  images      String[] // URLs o rutas de archivo
+  // Precio base. Si es null, el producto "requiere cotización" (F3.3, B4.5).
+  basePrice   Decimal? @db.Decimal(10, 2)
+  dimensions  Json?    // { widthMm, heightMm, depthMm, notes }
+  available   Boolean  @default(true) // B2.9: no se aceptan solicitudes de modelos deshabilitados
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category      Category              @relation(fields: [categoryId], references: [id])
+  options       CustomizationOption[]
+  materials     ProductMaterial[]
+  questionnaire Questionnaire?
+  requestItems  RequestItem[]
+  chatSessions  ChatSession[]
+
+  @@index([categoryId])
+}
+
+enum OptionType {
+  SIZE
+  COLOR
+  TEXT
+  ACCESSORY
+  CHOICE
+}
+
+// Modificaciones permitidas por producto (B1.8, F3.6, F3.7)
+model CustomizationOption {
+  id        String     @id @default(cuid())
+  productId String
+  key       String     // identificador estable, p. ej. "color"
+  label     String     // texto visible, p. ej. "Color"
+  type      OptionType
+  required  Boolean    @default(false)
+  // Valores permitidos: [{ "value": "rojo", "label": "Rojo", "priceDelta": 0 }]
+  choices   Json?
+  sortOrder Int        @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, key])
+}
+
+model Material {
+  id          String   @id @default(cuid())
+  name        String   @unique // PLA, PETG, ABS, resina...
+  description String?
+  properties  Json?    // { resistencia, flexibilidad, acabado, tempMax... }
+  active      Boolean  @default(true)
+
+  products ProductMaterial[]
+  requests Request[]
+}
+
+model ProductMaterial {
+  productId  String
+  materialId String
+
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@id([productId, materialId])
+}
+
+// ───────────── Cuestionario del chat (B3.1 a B3.3) ─────────────
+// Las preguntas viven en datos, no en código, para poder editarlas sin programar.
+
+model Questionnaire {
+  id        String @id @default(cuid())
+  productId String @unique
+  title     String
+
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  questions Question[]
+}
+
+enum QuestionType {
+  TEXT
+  CHOICE
+  MULTI_CHOICE
+  NUMBER
+  FILE
+}
+
+model Question {
+  id              String       @id @default(cuid())
+  questionnaireId String
+  key             String       // p. ej. "uso_previsto"
+  prompt          String
+  type            QuestionType
+  required        Boolean      @default(true)
+  choices         Json?        // para CHOICE / MULTI_CHOICE
+  // Pregunta condicional (B3.9): solo se muestra si otra respuesta cumple la condición.
+  // { "questionKey": "material_conocido", "equals": "si" }
+  showIf          Json?
+  sortOrder       Int          @default(0)
+
+  questionnaire Questionnaire @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+  answers       Answer[]
+
+  @@unique([questionnaireId, key])
+}
+
+enum ChatSessionStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model ChatSession {
+  id        String            @id @default(cuid())
+  userId    String?
+  productId String
+  status    ChatSessionStatus @default(IN_PROGRESS)
+  summary   String?           // resumen legible de requerimientos (B3.10)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  product  Product       @relation(fields: [productId], references: [id])
+  answers  Answer[]
+  items    RequestItem[]
+}
+
+model Answer {
+  id         String   @id @default(cuid())
+  sessionId  String
+  questionId String
+  value      Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  session  ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id])
+
+  @@unique([sessionId, questionId])
+}
+
+// ───────────── Solicitudes (B1.9, B4) ─────────────
+
+// Catálogo oficial de estados (B8.1). Las transiciones válidas se definen en
+// apps/api/src/modules/tracking/status.machine.js (B8.13).
+enum RequestStatus {
+  RECEIVED                 // Solicitud recibida
+  IN_REVIEW                // En revisión
+  INFO_REQUIRED            // Información requerida
+  REQUIREMENTS_APPROVED    // Requerimientos aprobados
+  DESIGN_IN_PROGRESS       // Diseño en proceso
+  AWAITING_CLIENT_APPROVAL // Esperando aprobación del cliente
+  CHANGES_REQUESTED        // Cambios solicitados
+  DESIGN_APPROVED          // Diseño aprobado
+  IN_PRODUCTION            // En fabricación
+  QUALITY_CONTROL          // Control de calidad
+  READY_FOR_DELIVERY       // Listo para entrega
+  DELIVERED                // Entregado
+  PAUSED                   // Pausada (B5.11)
+  REJECTED                 // Rechazada (B5.11)
+}
+
+model Request {
+  id         String        @id @default(cuid())
+  folio      String        @unique // B4.9, p. ej. "SOL-2026-000123"
+  clientId   String
+  designerId String?
+  materialId String?       // material propuesto/confirmado (B7.4, B7.6)
+  status     RequestStatus @default(RECEIVED)
+  materialConfirmed Boolean @default(false)
+  // Si hay precios pendientes de cotización (B4.5)
+  totalEstimated    Decimal? @db.Decimal(10, 2)
+  pendingQuote      Boolean  @default(false)
+  notes      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  client    User      @relation("RequestClient", fields: [clientId], references: [id])
+  designer  User?     @relation("RequestDesigner", fields: [designerId], references: [id])
+  material  Material? @relation(fields: [materialId], references: [id])
+
+  items         RequestItem[]
+  messages      Message[]
+  statusHistory RequestStatusHistory[]
+  proposals     DesignProposal[]
+  attachments   Attachment[]
+  productionOrder ProductionOrder?
+
+  @@index([clientId])
+  @@index([designerId])
+  @@index([status])
+}
+
+// Elemento del carrito convertido en solicitud (B4.1)
+model RequestItem {
+  id            String  @id @default(cuid())
+  requestId     String
+  productId     String
+  chatSessionId String?
+  quantity      Int     @default(1)
+  customization Json    // opciones elegidas: { color: "rojo", tamano: "M" }
+  unitPrice     Decimal? @db.Decimal(10, 2) // null = pendiente de cotización
+
+  request     Request      @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  product     Product      @relation(fields: [productId], references: [id])
+  chatSession ChatSession? @relation(fields: [chatSessionId], references: [id])
+}
+
+// Aclaraciones cliente ↔ diseñador (B1.10, B5.6 a B5.8)
+model Message {
+  id        String   @id @default(cuid())
+  requestId String
+  authorId  String
+  body      String
+  // Si es una respuesta, apunta a la pregunta del diseñador
+  replyToId String?
+  createdAt DateTime @default(now())
+
+  request Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  author  User     @relation(fields: [authorId], references: [id])
+  replyTo Message? @relation("MessageReplies", fields: [replyToId], references: [id])
+  replies Message[] @relation("MessageReplies")
+
+  @@index([requestId])
+}
+
+// Trazabilidad de estados (B8.14, B5.12)
+model RequestStatusHistory {
+  id        String         @id @default(cuid())
+  requestId String
+  fromStatus RequestStatus?
+  toStatus  RequestStatus
+  changedById String
+  reason    String?
+  createdAt DateTime       @default(now())
+
+  request   Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  changedBy User    @relation(fields: [changedById], references: [id])
+
+  @@index([requestId])
+}
+
+// ───────────── Diseño y versiones (B1.11, B6) ─────────────
+
+enum ProposalStatus {
+  DRAFT
+  SENT
+  APPROVED
+  CHANGES_REQUESTED
+  SUPERSEDED
+}
+
+model DesignProposal {
+  id          String         @id @default(cuid())
+  requestId   String
+  version     Int
+  status      ProposalStatus @default(DRAFT)
+  fileUrl     String?        // archivo del diseño (ver B6.4 / storage)
+  notes       String?
+  clientFeedback String?
+  createdById String
+  sentAt      DateTime?
+  decidedAt   DateTime?
+  createdAt   DateTime       @default(now())
+
+  request   Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  createdBy User    @relation(fields: [createdById], references: [id])
+
+  @@unique([requestId, version])
+}
+
+model Attachment {
+  id        String   @id @default(cuid())
+  requestId String
+  fileName  String
+  fileUrl   String
+  mimeType  String?
+  createdAt DateTime @default(now())
+
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+}
+
+// ───────────── Fabricación (B7) ─────────────
+
+enum ProductionStatus {
+  PENDING
+  PRINTING
+  PRINTED
+  QC_PASSED
+  QC_FAILED
+}
+
+model ProductionOrder {
+  id         String           @id @default(cuid())
+  requestId  String           @unique
+  proposalId String?          // versión aprobada que se fabrica (B6.10)
+  status     ProductionStatus @default(PENDING)
+  startedAt  DateTime?
+  finishedAt DateTime?
+  qcNotes    String?
+  incidents  String?          // defectos o reimpresiones (B7.11)
+  createdAt  DateTime         @default(now())
+
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+}
