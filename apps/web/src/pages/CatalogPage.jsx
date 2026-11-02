@@ -18,13 +18,34 @@ export default function CatalogPage() {
     <>
       <h1>Catálogo</h1>
 
-      <div className="toolbar">
+      {/*<div className="toolbar">
         <label className="field">
           <span>Buscar</span>
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nombre o palabra clave" />
         </label>
         {categories.data && <CategoryFilter categories={categories.data} selected={category} onSelect={setCategory} />}
-      </div>
+      </div> */}
+
+        <div className="toolbar">
+        <label className="field">
+        <span>Buscar</span>
+
+       <div className="search-group">
+          {categories.data && (
+           <CategoryFilter categories={categories.data} selected={category} onSelect={setCategory}/>
+          )}
+
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Nombre o palabra clave"
+      />
+    </div>
+  </label>
+</div>
+
+
 
       {products.loading && <Spinner label="Cargando productos…" />}
       {products.error && <ErrorMessage error={products.error} onRetry={products.reload} />}
