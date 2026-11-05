@@ -164,6 +164,49 @@ async function main() {
       ],
     },
 
+
+    /*----------------------------------------*/
+    {
+      slug: 'porta-llaves-pared',
+      name: 'Porta llaves de pared',
+      category: 'hogar',
+      description: 'Porta llaves con 5 ganchos y repisa pequeña. Se fija con tornillos.',
+      basePrice: 120,
+      dimensions: { widthMm: 200, heightMm: 80, depthMm: 40 },
+      materials: ['PLA', 'PETG'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+        { key: 'texto', label: 'Texto grabado', type: 'TEXT', required: false },
+      ],
+    },
+    {
+      slug: 'llavero-personalizado',
+      name: 'Llavero personalizado',
+      category: 'accesorios',
+      description: 'Llavero con nombre o iniciales. Flexible y resistente.',
+      basePrice: 45,
+      dimensions: { widthMm: 60, heightMm: 30, depthMm: 5 },
+      materials: ['PLA', 'TPU'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+        { key: 'texto', label: 'Nombre o iniciales', type: 'TEXT', required: true },
+      ],
+    },
+    {
+      slug: 'dragon-articulado',
+      name: 'Dragón articulado',
+      category: 'decoracion',
+      description: 'Figura articulada que se imprime en una sola pieza.',
+      basePrice: 220,
+      dimensions: { widthMm: 80, heightMm: 40, depthMm: 250 },
+      materials: ['PLA'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+      ],
+    },
+
+/*----------------------------------------*/
+
   ];
 
   for (const p of products) {
