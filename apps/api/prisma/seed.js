@@ -39,6 +39,11 @@ async function main() {
     { name: 'Hogar y organización', slug: 'hogar' },
     { name: 'Accesorios', slug: 'accesorios' },
     { name: 'Figuras y decoración', slug: 'decoracion' },
+    { name: 'Accesorios para cosplay pequeños', slug: 'cosplay-pequenos' },
+  { name: 'Accesorios para cosplay grandes', slug: 'cosplay-grandes' },
+  { name: 'Artículos varios', slug: 'articulos-varios' },
+  { name: 'Decoración para el hogar', slug: 'decoracion-hogar' },
+  { name: 'Figuras variadas', slug: 'figuras' },
   ]) {
     categories[c.slug] = await prisma.category.upsert({ where: { slug: c.slug }, update: {}, create: c });
   }
@@ -86,6 +91,122 @@ async function main() {
         { key: 'texto', label: 'Texto en la base', type: 'TEXT', required: false },
       ],
     },
+        {
+      slug: 'orejas-cosplay',
+      name: 'Orejas de gato para cosplay',
+      category: 'cosplay-pequenos',
+      description: 'Par de orejas ligeros para diadema o peluca, listos para pintar.',
+      basePrice: 120,
+      dimensions: { widthMm: 90, heightMm: 110, depthMm: 40 },
+      materials: ['PLA', 'TPU'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+        { key: 'tamano', label: 'Tamaño', type: 'SIZE', required: true, choices: [
+          { value: 'S', label: 'Chico', priceDelta: 0 },
+          { value: 'M', label: 'Mediano', priceDelta: 30 },
+        ] },
+      ],
+    },
+    {
+      slug: 'espada-prop',
+      name: 'Espada para cosplay (prop)',
+      category: 'cosplay-grandes',
+      description: 'Réplica decorativa impresa en secciones y ensamblada. El precio se confirma según el diseño y el tamaño.',
+      basePrice: null, // requiere cotización
+      dimensions: { widthMm: 120, heightMm: 900, depthMm: 30 },
+      materials: ['PLA', 'PETG'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+        { key: 'texto', label: 'Texto grabado', type: 'TEXT', required: false },
+      ],
+    },
+    {
+      slug: 'llavero-articulado',
+      name: 'Llavero articulado',
+      category: 'articulos-varios',
+      description: 'Pequeño juguete antiestrés con piezas móviles. Ideal para recuerdos de fiestas.',
+      basePrice: 45,
+      dimensions: { widthMm: 50, heightMm: 70, depthMm: 15 },
+      materials: ['PLA', 'TPU'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+        { key: 'texto', label: 'Nombre grabado', type: 'TEXT', required: false },
+      ],
+    },
+    {
+      slug: 'maceta-geometrica',
+      name: 'Maceta geométrica',
+      category: 'decoracion-hogar',
+      description: 'Maceta con diseño facetado para plantas pequeñas o suculentas.',
+      basePrice: 150,
+      dimensions: { widthMm: 110, heightMm: 100, depthMm: 110 },
+      materials: ['PLA', 'PETG'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+        { key: 'tamano', label: 'Tamaño', type: 'SIZE', required: true, choices: [
+          { value: 'S', label: 'Chica', priceDelta: 0 },
+          { value: 'M', label: 'Mediana', priceDelta: 50 },
+          { value: 'L', label: 'Grande', priceDelta: 110 },
+        ] },
+      ],
+    },
+    {
+      slug: 'figura-coleccionable',
+      name: 'Figura chiikawa coleccionable',
+      category: 'figuras',
+      description: 'Figura de un personaje de anime chiikawa a partir de un modelo digital base.',
+      basePrice: 260,
+      dimensions: { widthMm: 80, heightMm: 140, depthMm: 80 },
+      materials: ['PLA'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+        { key: 'texto', label: 'Texto en la base', type: 'TEXT', required: false },
+      ],
+    },
+
+
+    /*----------------------------------------*/
+    {
+      slug: 'porta-llaves-pared',
+      name: 'Porta llaves de pared',
+      category: 'hogar',
+      description: 'Porta llaves con 5 ganchos y repisa pequeña. Se fija con tornillos.',
+      basePrice: 120,
+      dimensions: { widthMm: 200, heightMm: 80, depthMm: 40 },
+      materials: ['PLA', 'PETG'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+        { key: 'texto', label: 'Texto grabado', type: 'TEXT', required: false },
+      ],
+    },
+    {
+      slug: 'llavero-personalizado',
+      name: 'Llavero personalizado',
+      category: 'accesorios',
+      description: 'Llavero con nombre o iniciales. Flexible y resistente.',
+      basePrice: 45,
+      dimensions: { widthMm: 60, heightMm: 30, depthMm: 5 },
+      materials: ['PLA', 'TPU'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+        { key: 'texto', label: 'Nombre o iniciales', type: 'TEXT', required: true },
+      ],
+    },
+    {
+      slug: 'dragon-articulado',
+      name: 'Dragón articulado',
+      category: 'decoracion',
+      description: 'Figura articulada que se imprime en una sola pieza.',
+      basePrice: 220,
+      dimensions: { widthMm: 80, heightMm: 40, depthMm: 250 },
+      materials: ['PLA'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+      ],
+    },
+
+/*----------------------------------------*/
+
   ];
 
   for (const p of products) {
