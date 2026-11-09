@@ -1,4 +1,5 @@
-// Esquema de base de datos (PostgreSQL). Cubre las tareas B1.5 a B1.13 del backlog.
+// Esquema de base de datos (PostgreSQL). Cubre las tareas B1.5 a B1.13 del backlog (Sprint 1)
+// y los cambios del Sprint 2: chat directo (Conversation), retiro lógico y modelo 3D de Product.
 // Cambios al esquema: editar este archivo y ejecutar `npm run db:migrate` (crea una migración en prisma/migrations).
 
 generator client {
@@ -32,6 +33,10 @@ model User {
   messages            Message[]
   statusChanges       RequestStatusHistory[]
   designProposals     DesignProposal[]
+
+  // Sprint 2: chat directo con los desarrolladores
+  conversations        Conversation[]        // conversaciones donde es el cliente
+  conversationMessages ConversationMessage[] // mensajes que envió (cliente o desarrollador)
 }
 
 // ───────────── Catálogo (B1.6 a B1.8, B1.12) ─────────────
@@ -53,7 +58,12 @@ model Product {
   // Precio base. Si es null, el producto "requiere cotización" (F3.3, B4.5).
   basePrice   Decimal? @db.Decimal(10, 2)
   dimensions  Json?    // { widthMm, heightMm, depthMm, notes }
-  available   Boolean  @default(true) // B2.9: no se aceptan solicitudes de modelos deshabilitados
+  available   Boolean  @default(true) // B2.9: no se aceptan solicitudes de modelos deshabilitados. Estado temporal.
+  // Retiro lógico (Sprint 2): null = activo; con fecha = retirado del catálogo público.
+  // La fila NO se borra: conversaciones y solicitudes históricas siguen apuntando al producto.
+  retiredAt   DateTime?
+  // Modelo 3D opcional (.glb o .stl): ruta o URL del archivo subido.
+  modelUrl    String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -63,6 +73,7 @@ model Product {
   questionnaire Questionnaire?
   requestItems  RequestItem[]
   chatSessions  ChatSession[]
+  conversations Conversation[]
 
   @@index([categoryId])
 }
@@ -183,6 +194,44 @@ model Answer {
   question Question    @relation(fields: [questionId], references: [id])
 
   @@unique([sessionId, questionId])
+}
+
+// ───────────── Chat directo cliente ↔ desarrollador (Sprint 2) ─────────────
+// Mensajería manual entre una persona cliente y el personal de la empresa, sin IA.
+// No confundir con `Message` (aclaraciones dentro de una Request) ni con `ChatSession`
+// (cuestionario de requerimientos, fuera del alcance del Sprint 2).
+
+model Conversation {
+  id            String   @id @default(cuid())
+  clientId      String
+  productId     String?  // producto del catálogo del que se habla, si aplica
+  createdAt     DateTime @default(now())
+  // Fecha del último mensaje: se actualiza al enviar cada mensaje y ordena el listado del desarrollador.
+  lastMessageAt DateTime @default(now())
+
+  client   User                  @relation(fields: [clientId], references: [id])
+  product  Product?              @relation(fields: [productId], references: [id])
+  messages ConversationMessage[]
+
+  // Una conversación por cliente y producto. PostgreSQL trata los NULL como distintos,
+  // así que las conversaciones generales (sin producto) se controlan desde el servicio.
+  // Si el equipo decide permitir varias conversaciones por producto, quitar esta línea.
+  @@unique([clientId, productId])
+  @@index([lastMessageAt])
+}
+
+model ConversationMessage {
+  // Id numérico creciente: el polling pide "los mensajes con id mayor a N".
+  id             Int      @id @default(autoincrement())
+  conversationId String
+  senderId       String
+  body           String
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id])
+
+  @@index([conversationId, id])
 }
 
 // ───────────── Solicitudes (B1.9, B4) ─────────────
