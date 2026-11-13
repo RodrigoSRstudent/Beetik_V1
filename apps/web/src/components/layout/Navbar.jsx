@@ -1,13 +1,24 @@
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/account/AuthContext.jsx';
 import { useCart } from '../../features/cart/CartContext.jsx';
+import { ROLE_LABELS, canBuy, canCreateStaffAccounts, canManageCatalog } from '../../features/account/permissions.js';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { count } = useCart();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+
+  // El carrito es para visitantes y clientes; el personal de la empresa no compra.
+  const showCart = !user || canBuy(user);
+
+  const handleLogout = () => {
+    logout();
+    close();
+    navigate('/');
+  };
 
   return (
     <header className="navbar">
@@ -27,14 +38,13 @@ export default function Navbar() {
 
         <nav id="main-nav" className={`navbar__links ${open ? 'is-open' : ''}`} aria-label="Principal">
           <NavLink to="/catalogo" onClick={close}>Catálogo</NavLink>
-          <NavLink to="/carrito" onClick={close}>Carrito{count > 0 ? ` (${count})` : ''}</NavLink>
-          {user && <NavLink to="/pedidos" onClick={close}>Mis pedidos</NavLink>}
-          {user && (user.role === 'DESIGNER' || user.role === 'ADMIN') && (
-            <NavLink to="/disenador" onClick={close}>Panel del diseñador</NavLink>
-          )}
+          {showCart && <NavLink to="/carrito" onClick={close}>Carrito{count > 0 ? ` (${count})` : ''}</NavLink>}
+          {canBuy(user) && <NavLink to="/pedidos" onClick={close}>Mis pedidos</NavLink>}
+          {canManageCatalog(user) && <NavLink to="/disenador" onClick={close}>Panel interno</NavLink>}
+          {canCreateStaffAccounts(user) && <NavLink to="/admin/cuentas/nueva" onClick={close}>Crear cuentas</NavLink>}
           {user ? (
-            <button className="navbar__link-button" onClick={() => { logout(); close(); }}>
-              Cerrar sesión ({user.name})
+            <button className="navbar__link-button" onClick={handleLogout}>
+              Cerrar sesión ({user.name} · {ROLE_LABELS[user.role] || user.role})
             </button>
           ) : (
             <NavLink to="/ingresar" onClick={close}>Ingresar</NavLink>
