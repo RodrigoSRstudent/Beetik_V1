@@ -9,6 +9,8 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
+  const esStaff = user && (user.role === 'DESIGNER' || user.role === 'ADMIN');
+
   return (
     <header className="navbar">
       <div className="container navbar__inner">
@@ -29,8 +31,11 @@ export default function Navbar() {
           <NavLink to="/catalogo" onClick={close}>Catálogo</NavLink>
           <NavLink to="/carrito" onClick={close}>Carrito{count > 0 ? ` (${count})` : ''}</NavLink>
           {user && <NavLink to="/pedidos" onClick={close}>Mis pedidos</NavLink>}
-          {user && (user.role === 'DESIGNER' || user.role === 'ADMIN') && (
-            <NavLink to="/disenador" onClick={close}>Panel del diseñador</NavLink>
+          {esStaff && (
+            <>
+              <NavLink to="/disenador" end onClick={close}>Panel del diseñador</NavLink>
+              <NavLink to="/disenador/productos/nuevo" onClick={close}>Agregar producto</NavLink>
+            </>
           )}
           {user ? (
             <button className="navbar__link-button" onClick={() => { logout(); close(); }}>
