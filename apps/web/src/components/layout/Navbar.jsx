@@ -40,7 +40,12 @@ export default function Navbar() {
           <NavLink to="/catalogo" onClick={close}>Catálogo</NavLink>
           {showCart && <NavLink to="/carrito" onClick={close}>Carrito{count > 0 ? ` (${count})` : ''}</NavLink>}
           {canBuy(user) && <NavLink to="/pedidos" onClick={close}>Mis pedidos</NavLink>}
-          {canManageCatalog(user) && <NavLink to="/disenador" onClick={close}>Panel interno</NavLink>}
+          {canManageCatalog(user) && (
+            <>
+              <NavLink to="/disenador" end onClick={close}>Panel interno</NavLink>
+              <NavLink to="/disenador/productos/nuevo" onClick={close}>Agregar producto</NavLink>
+            </>
+          )}
           {canCreateStaffAccounts(user) && <NavLink to="/admin/cuentas/nueva" onClick={close}>Crear cuentas</NavLink>}
           {user ? (
             <button className="navbar__link-button" onClick={handleLogout}>
