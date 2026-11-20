@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom';
 import Layout from '../components/layout/Layout.jsx';
 import ProtectedRoute from '../features/account/ProtectedRoute.jsx';
+import ProductoNuevo from '../features/designer/ProductoNuevo.jsx';
 import HomePage from '../pages/HomePage.jsx';
 import CatalogPage from '../pages/CatalogPage.jsx';
 import ProductPage from '../pages/ProductPage.jsx';
@@ -45,6 +46,7 @@ export const router = createBrowserRouter([
         children: [
           { path: '/disenador', element: <Placeholder title="Panel del diseñador" tasks="D1.2 a D1.14, B5.x, B6.x" /> },
           { path: '/disenador/solicitudes/:id', element: <Placeholder title="Detalle de solicitud" tasks="D1.5 a D1.14" /> },
+          { path: '/disenador/productos/nuevo', element: <ProductoNuevo /> },
         ],
       },
 
