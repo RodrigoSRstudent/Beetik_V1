@@ -44,6 +44,7 @@ img { max-width: 100%; display: block; }
 .navbar__links a.active { color: var(--color-primary); font-weight: 600; }
 .navbar__link-button { background: none; border: 0; font: inherit; color: var(--color-text); cursor: pointer; padding: 0; }
 .navbar__toggle { display: none; }
+.notice { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-primary); border-radius: var(--radius); background: var(--color-surface); margin-bottom: var(--space-3); max-width: 420px; }
 
 /* Footer (F1.6) */
 .footer { background: var(--color-surface); border-top: 1px solid var(--color-border); padding: var(--space-4) 0; color: var(--color-muted); }
@@ -88,4 +89,47 @@ img { max-width: 100%; display: block; }
   .navbar__links { display: none; flex-direction: column; align-items: flex-start; width: 100%; padding: var(--space-2) 0; }
   .navbar__links.is-open { display: flex; }
   .list__item { flex-direction: column; }
+}
+
+
+
+/* Chatbot */
+.chat-launcher { position: fixed; bottom: 24px; right: 24px; background: var(--color-primary); color: white; border: none; border-radius: 999px; padding: 12px 18px; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.2); z-index: 1000; }
+.chat-panel { position: fixed; right: 24px; bottom: 24px; width: 280px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.15); z-index: 1000; }
+.chat-close { background: none; border: none; cursor: pointer; font-size: 1.2rem; float: right; }
+.chat-now-btn { width: 100%; margin-top: var(--space-3); padding: 0.75rem; border: none; border-radius: var(--radius); background: var(--color-primary); color: var(--color-on-primary); cursor: pointer; }
+.chat-window { position: fixed; right: 24px; bottom: 24px; width: 360px; height: 500px; background: white; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.2); display: flex; flex-direction: column; z-index: 1000; }
+.chat-header { background: var(--color-primary); color: white; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+.chat-header button { background: none; border: none; color: white; cursor: pointer; font-size: 1rem; }
+.chat-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; }
+.chat-input { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--color-border); }
+.chat-input input { flex: 1; }
+.chat-bubble { max-width: 80%; padding: 12px 16px; border-radius: 16px; margin-bottom: 12px; word-wrap: break-word; }
+.chat-bubble.bot { background: #f1f5f6; color: var(--color-text); align-self: flex-start; }
+.chat-bubble.user { background: var(--color-primary); color: var(--color-on-primary); margin-left: auto; }
+
+/* Carrusel de productos en el inicio */
+.home-products { margin-top: var(--space-4); }
+.carousel { position: relative; }
+.carousel__viewport { overflow: hidden; border-radius: var(--radius); }
+.carousel__track { display: flex; width: max-content; animation: carousel-scroll var(--carousel-duration, 60s) linear infinite; }
+.carousel:hover .carousel__track, .carousel:focus-within .carousel__track { animation-play-state: paused; }
+.carousel__group { display: flex; list-style: none; margin: 0; padding: 0; }
+.carousel__group li { flex: 0 0 220px; width: 220px; margin-right: var(--space-3); }
+.carousel__item { display: block; height: 100%; color: inherit; text-decoration: none; }
+.carousel__item:hover { border-color: var(--color-primary); }
+.carousel__item h3 { font-size: var(--text-md); min-height: 3.1em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@keyframes carousel-scroll { to { transform: translateX(-50%); } }
+
+/* "Ver catálogo": zona en el borde izquierdo que aparece al pasar el mouse o enfocarla con teclado */
+.carousel__cta { position: absolute; top: 0; bottom: 0; left: 0; z-index: 2; width: 170px; display: flex; align-items: center; padding-left: var(--space-3); border-radius: var(--radius) 0 0 var(--radius); background: linear-gradient(to right, var(--color-bg) 70%, transparent); color: var(--color-primary); font-weight: 700; text-decoration: none; opacity: 0; transition: opacity 0.2s ease; }
+.carousel__cta:hover, .carousel__cta:focus-visible { opacity: 1; }
+/* En pantallas táctiles no existe "hover": el enlace se queda visible */
+@media (hover: none) { .carousel__cta { opacity: 1; width: 130px; } }
+
+/* Si la persona pidió menos animaciones: no se mueve solo, se desplaza con el dedo o la rueda */
+@media (prefers-reduced-motion: reduce) {
+  .carousel__track { animation: none; }
+  .carousel__viewport { overflow-x: auto; }
+  .carousel__group[aria-hidden='true'] { display: none; }
 }

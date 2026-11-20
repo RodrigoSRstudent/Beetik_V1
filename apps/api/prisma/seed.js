@@ -17,6 +17,7 @@ async function main() {
   const hash = await bcrypt.hash('Demo1234!', 10);
   for (const u of [
     { email: 'cliente@demo.com', name: 'Cliente Demo', role: 'CLIENT' },
+    { email: 'cliente2@demo.com', name: 'Cliente Demo 2', role: 'CLIENT' }, // Sprint 2: pruebas de permisos del chat
     { email: 'disenador@demo.com', name: 'Diseñador Demo', role: 'DESIGNER' },
     { email: 'admin@demo.com', name: 'Admin Demo', role: 'ADMIN' },
   ]) {
@@ -205,6 +206,22 @@ async function main() {
       ],
     },
 
+    // Sprint 2: producto ya retirado (retiro lógico). No debe aparecer en el catálogo público,
+    // pero sí en el listado de administración de los desarrolladores. Requiere la migración del Sprint 2.
+    {
+      slug: 'soporte-auriculares-retirado',
+      name: 'Soporte para auriculares (retirado, demo)',
+      category: 'accesorios',
+      description: 'Producto de ejemplo ya retirado del catálogo. Sirve para probar el listado de administración.',
+      basePrice: 80,
+      dimensions: { widthMm: 100, heightMm: 220, depthMm: 100 },
+      retiredAt: new Date('2026-10-15T00:00:00Z'),
+      materials: ['PLA'],
+      options: [
+        { key: 'color', label: 'Color', type: 'COLOR', required: true, choices: COLORS },
+      ],
+    },
+
 /*----------------------------------------*/
 
   ];
@@ -261,6 +278,7 @@ async function main() {
   console.log('Seed completado.');
   console.log('  Cliente:   cliente@demo.com   / Demo1234!');
   console.log('  Diseñador: disenador@demo.com / Demo1234!');
+  console.log('  Cliente 2: cliente2@demo.com  / Demo1234!');
 }
 
 main()
