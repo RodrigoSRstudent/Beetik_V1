@@ -1,5 +1,6 @@
 import { prisma } from '../../db/prisma.js';
-import { badRequest, notFound } from '../../utils/httpError.js';
+import { badRequest, conflict, notFound } from '../../utils/httpError.js';
+import { slugify } from '../../utils/slugify.js';
 
 // Prisma devuelve Decimal como objeto; el frontend recibe números (o null = requiere cotización).
 const serializeProduct = (p) => ({
@@ -49,29 +50,28 @@ export async function getProduct(idOrSlug) {
 
 // ───── Crear producto (solo DESIGNER y ADMIN, ver la ruta) ─────
 
-function slugify(texto) {
-  return texto
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-}
+const MAX_SLUG_ATTEMPTS = 50;
 
 export async function createProduct(data) {
   const categoria = await prisma.category.findUnique({ where: { id: data.categoryId } });
   if (!categoria) throw badRequest('La categoría no existe');
 
-  // Si ya existe un producto con ese slug, agrega -2, -3, etc.
+  // Busca una dirección (slug) libre: "nombre", "nombre-2", "nombre-3"...
+  // Si otra petición toma esa dirección justo antes de guardar, la base de datos rechaza el
+  // duplicado (error P2002) y se intenta con la siguiente en lugar de fallar con un error 500.
   const base = slugify(data.name) || 'producto';
-  let slug = base;
-  for (let n = 2; await prisma.product.findUnique({ where: { slug } }); n++) {
-    slug = `${base}-${n}`;
+  for (let n = 1; n <= MAX_SLUG_ATTEMPTS; n++) {
+    const slug = n === 1 ? base : `${base}-${n}`;
+    if (await prisma.product.findUnique({ where: { slug } })) continue;
+    try {
+      const product = await prisma.product.create({
+        data: { ...data, slug },
+        include: { category: { select: { id: true, name: true, slug: true } } },
+      });
+      return serializeProduct(product);
+    } catch (err) {
+      if (err.code !== 'P2002') throw err; // cualquier otro error no es un choque de slug
+    }
   }
-
-  const product = await prisma.product.create({
-    data: { ...data, slug },
-    include: { category: { select: { id: true, name: true, slug: true } } },
-  });
-  return serializeProduct(product);
+  throw conflict('No se pudo generar una dirección única para el producto. Prueba con otro nombre.');
 }
