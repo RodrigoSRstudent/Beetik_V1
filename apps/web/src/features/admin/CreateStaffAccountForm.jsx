@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { createStaffAccount } from '../api/users.api.js';
-import { ROLE_LABELS } from '../features/account/permissions.js';
-import Button from '../components/ui/Button.jsx';
+import { createStaffAccount } from '../../api/users.api.js';
+import { ROLE_LABELS } from '../account/permissions.js';
+import Button from '../../components/ui/Button.jsx';
 
 const EMPTY = { name: '', email: '', password: '', role: 'DESIGNER' };
 
-// Pantalla solo para administradores (la ruta está protegida en router.jsx y la API vuelve a comprobarlo).
-// Crea cuentas de personal: la persona recibe el correo y la contraseña inicial que escribas aquí.
-export default function CreateStaffAccountPage() {
+// Formulario para crear cuentas de personal (diseñador o administrador). Va dentro de un modal
+// en el Panel interno. Al crear la cuenta avisa con onCreated(user) y el panel cierra el modal.
+// La API vuelve a comprobar que quien lo envía sea ADMIN.
+export default function CreateStaffAccountForm({ onCreated, onCancel }) {
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState(null);
-  const [created, setCreated] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
@@ -19,33 +19,22 @@ export default function CreateStaffAccountPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    setCreated(null);
     try {
       const user = await createStaffAccount(form);
-      setCreated(user);
-      setForm(EMPTY);
+      onCreated(user);
     } catch (err) {
       setError(err.details?.map((d) => d.message).join(' ') || err.message);
-    } finally {
       setBusy(false);
     }
   };
 
   return (
-    <form className="form" onSubmit={submit}>
-      <h1>Crear cuenta de personal</h1>
+    <form onSubmit={submit}>
       <p>Para diseñadores y administradores. Los clientes se registran solos desde la página pública.</p>
-
-      {created && (
-        <p className="notice" role="status">
-          Cuenta creada para {created.name} ({created.email}) con el rol {ROLE_LABELS[created.role] || created.role}.
-          Entrégale la contraseña inicial por un canal privado.
-        </p>
-      )}
 
       <label className="field">
         <span>Nombre</span>
-        <input required autoComplete="off" value={form.name} onChange={set('name')} />
+        <input required data-autofocus autoComplete="off" value={form.name} onChange={set('name')} />
       </label>
       <label className="field">
         <span>Correo</span>
@@ -64,7 +53,11 @@ export default function CreateStaffAccountPage() {
       </label>
 
       {error && <p className="field__error" role="alert">{error}</p>}
-      <Button type="submit" disabled={busy}>{busy ? 'Creando…' : 'Crear cuenta'}</Button>
+
+      <div className="modal__actions">
+        <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>Cancelar</Button>
+        <Button type="submit" disabled={busy}>{busy ? 'Creando…' : 'Crear cuenta'}</Button>
+      </div>
     </form>
   );
 }
