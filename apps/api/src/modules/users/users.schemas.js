@@ -9,3 +9,5 @@ export const createStaffSchema = z.object({
   name: z.string().trim().min(2, 'Escribe el nombre'),
   role: z.enum(STAFF_ROLES, { errorMap: () => ({ message: 'Elige un rol válido (DESIGNER o ADMIN)' }) }),
 });
+
+export const userParams = z.object({ id: z.string().min(1) });
