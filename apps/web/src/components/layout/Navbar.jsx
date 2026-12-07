@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/account/AuthContext.jsx';
 import { useCart } from '../../features/cart/CartContext.jsx';
-import { ROLE_LABELS, canBuy, canCreateStaffAccounts, canManageCatalog } from '../../features/account/permissions.js';
+import { ROLE_LABELS, canBuy, canManageCatalog, canManageUsers } from '../../features/account/permissions.js';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -40,8 +40,10 @@ export default function Navbar() {
           <NavLink to="/catalogo" onClick={close}>Catálogo</NavLink>
           {showCart && <NavLink to="/carrito" onClick={close}>Carrito{count > 0 ? ` (${count})` : ''}</NavLink>}
           {canBuy(user) && <NavLink to="/pedidos" onClick={close}>Mis pedidos</NavLink>}
-          {canManageCatalog(user) && <NavLink to="/disenador" onClick={close}>Panel interno</NavLink>}
-          {canCreateStaffAccounts(user) && <NavLink to="/admin/cuentas/nueva" onClick={close}>Crear cuentas</NavLink>}
+          {canManageCatalog(user) && (
+            <NavLink to="/disenador/productos/nuevo" onClick={close}>Agregar producto</NavLink>
+          )}
+          {canManageUsers(user) && <NavLink to="/admin" onClick={close}>Panel interno</NavLink>}
           {user ? (
             <button className="navbar__link-button" onClick={handleLogout}>
               Cerrar sesión ({user.name} · {ROLE_LABELS[user.role] || user.role})

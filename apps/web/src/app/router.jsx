@@ -1,6 +1,7 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { Navigate, createBrowserRouter } from 'react-router-dom';
 import Layout from '../components/layout/Layout.jsx';
 import ProtectedRoute from '../features/account/ProtectedRoute.jsx';
+import ProductoNuevo from '../features/designer/ProductoNuevo.jsx';
 import HomePage from '../pages/HomePage.jsx';
 import CatalogPage from '../pages/CatalogPage.jsx';
 import ProductPage from '../pages/ProductPage.jsx';
@@ -9,9 +10,9 @@ import LoginPage from '../pages/LoginPage.jsx';
 import RegisterPage from '../pages/RegisterPage.jsx';
 import Placeholder from '../pages/Placeholder.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
-import CreateStaffAccountPage from '../pages/CreateStaffAccountPage.jsx';
+import AdminPanelPage from '../pages/AdminPanelPage.jsx';
 
-// Mapa de rutas (F1.3). Cliente y diseñador comparten la misma app; el panel interno vive bajo /disenador.
+// Mapa de rutas (F1.3). Cliente y personal comparten la misma app.
 export const router = createBrowserRouter([
   {
     element: <Layout />,
@@ -39,20 +40,22 @@ export const router = createBrowserRouter([
         ],
       },
 
-      // Panel interno del diseñador y el administrador (D1). Aquí irán añadir y retirar productos.
+      // Personal de la empresa (diseñador y administrador): trabajo con el catálogo y las solicitudes (D1)
       {
         element: <ProtectedRoute roles={['DESIGNER', 'ADMIN']} />,
         children: [
-          { path: '/disenador', element: <Placeholder title="Panel del diseñador" tasks="D1.2 a D1.14, B5.x, B6.x" /> },
           { path: '/disenador/solicitudes/:id', element: <Placeholder title="Detalle de solicitud" tasks="D1.5 a D1.14" /> },
+          { path: '/disenador/productos/nuevo', element: <ProductoNuevo /> },
         ],
       },
+      // El antiguo "Panel del diseñador" ya no existe: el Panel interno ahora es solo del administrador (/admin)
+      { path: '/disenador', element: <Navigate to="/" replace /> },
 
-      // Solo administradores: crear cuentas de personal (diseñadores y otros administradores)
+      // Solo administradores: Panel interno (usuarios, crear y eliminar cuentas)
       {
         element: <ProtectedRoute roles={['ADMIN']} />,
         children: [
-          { path: '/admin/cuentas/nueva', element: <CreateStaffAccountPage /> },
+          { path: '/admin', element: <AdminPanelPage /> },
         ],
       },
 
